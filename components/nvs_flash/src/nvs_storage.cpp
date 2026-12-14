@@ -474,6 +474,10 @@ esp_err_t Storage::readMultiPageBlob(uint8_t nsIndex, const char* key, void* dat
         err = findItem(nsIndex, ItemType::BLOB_DATA, key, findPage, item, static_cast<uint8_t> (chunkStart) + chunkNum);
         if (err != ESP_OK) {
             if (err == ESP_ERR_NVS_NOT_FOUND) {
+                // Let the checkpoint owner verify a missing indexed chunk before retiring this key.
+                if (offset < dataSize && strcmp(key, "checkpoint") == 0) {
+                    return ESP_ERR_INVALID_CRC;
+                }
                 break;
             }
             return err;
